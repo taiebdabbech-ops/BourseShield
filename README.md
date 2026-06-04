@@ -101,6 +101,4 @@ ICT Engineering Student — SUP’COM Tunis
 🐙 GitHub : github.com/taiebdabbech-ops
 
 📄 License
-MIT License — feel free to use and adapt with attribution.
-
-Copie ce texte directement dans le fichier README.md sur GitHub — clic sur le crayon pour éditer — colle — puis Commit changes. Envoie-moi le lien du repo ! 🎯​​​​​​​​​​​​​​​​
+MIT License — feel free to use and adapt with attribution.🎯​​
