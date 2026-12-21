@@ -42,6 +42,7 @@ class AnomalyDetector:
     profile_margin: float = 1.0
     random_state: int = 42
     window: str = "1min"
+    features: list[str] = field(default_factory=lambda: list(FEATURES))
     forest: IsolationForest | None = None
     threshold: float = 0.0
     profile_max: np.ndarray | None = None
@@ -52,7 +53,7 @@ class AnomalyDetector:
     def fit(self, feats: pd.DataFrame) -> AnomalyDetector:
         if feats.empty:
             raise ValueError("Cannot train on an empty feature set.")
-        X = feature_matrix(feats)
+        X = feature_matrix(feats, self.features)
         # Isolation Forest splits are invariant to monotonic per-feature
         # transforms, so the raw counts are used without scaling.
         self.forest = IsolationForest(
@@ -69,7 +70,7 @@ class AnomalyDetector:
         self.metadata = {
             "trained_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "n_windows": int(len(X)),
-            "features": list(FEATURES),
+            "features": list(self.features),
             "window": self.window,
             "threshold": round(self.threshold, 6),
             "bourseshield_version": __version__,
@@ -100,7 +101,7 @@ class AnomalyDetector:
             for col in ("anomaly_score", "profile_score", "is_anomaly"):
                 out[col] = pd.Series(dtype=float)
             return out
-        X = feature_matrix(feats)
+        X = feature_matrix(feats, self.features)
         f_score, p_score = self.forest_score(X), self.profile_score(X)
         out["anomaly_score"] = np.round(f_score, 4)
         out["profile_score"] = np.round(p_score, 2)
@@ -116,6 +117,7 @@ class AnomalyDetector:
         "profile_margin",
         "random_state",
         "window",
+        "features",
     )
 
     def save(self, path: str | Path) -> Path:
@@ -127,11 +129,55 @@ class AnomalyDetector:
         return path
 
     @classmethod
-    def load(cls, path: str | Path) -> AnomalyDetector:
+    def load(cls, path: str | Path, features: list[str] | None = FEATURES) -> AnomalyDetector:
+        """Load a saved detector.
+
+        ``features`` is the feature set the caller will feed to the model (the
+        Syslog features by default); pass ``None`` to skip the check.
+        """
         bundle = joblib.load(path)
-        if bundle.get("metadata", {}).get("features") != FEATURES:
+        bundle.setdefault("features", bundle.get("metadata", {}).get("features"))
+        if features is not None and bundle["features"] != features:
             raise ValueError(
                 f"Model {path} was trained with a different feature set; retrain it "
                 "with `bourseshield train`."
             )
         return cls(**bundle)
+
+
+@dataclass
+class PerEntityDetector:
+    """Contextual detector: one :class:`AnomalyDetector` per entity.
+
+    What is normal depends on the entity: 2,000 flows a minute is routine for a
+    DNS server and an attack on an SSH server. Entities with at least
+    ``min_windows`` training windows get their own baseline; the others share a
+    global one.
+    """
+
+    features: list[str] = field(default_factory=lambda: list(FEATURES))
+    min_windows: int = 50
+    params: dict = field(default_factory=dict)
+    models: dict[str, AnomalyDetector] = field(default_factory=dict)
+    fallback: AnomalyDetector | None = None
+
+    def _new(self) -> AnomalyDetector:
+        return AnomalyDetector(features=self.features, **self.params)
+
+    def fit(self, feats: pd.DataFrame) -> PerEntityDetector:
+        self.fallback = self._new().fit(feats)
+        self.models = {
+            str(entity): self._new().fit(group)
+            for entity, group in feats.groupby("entity")
+            if len(group) >= self.min_windows
+        }
+        return self
+
+    def predict(self, feats: pd.DataFrame) -> pd.DataFrame:
+        if self.fallback is None:
+            raise RuntimeError("The detector is not trained. Call fit() first.")
+        parts = [
+            self.models.get(str(entity), self.fallback).predict(group)
+            for entity, group in feats.groupby("entity", sort=False)
+        ]
+        return pd.concat(parts).loc[feats.index] if parts else self.fallback.predict(feats)

@@ -1,0 +1,194 @@
+{
+  "protocol": "leave-one-day-out, trained on benign windows only",
+  "entity": "destination service (port) x 1 minute",
+  "days": {
+    "2018-02-14": {
+      "train_windows": 11350,
+      "test_windows": 4002,
+      "attack_windows": 191,
+      "v1_global_baseline": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_positive_rate": 0.001,
+        "tp": 0,
+        "fp": 4,
+        "fn": 191,
+        "tn": 3807
+      },
+      "v2_per_service": {
+        "precision": 0.9598,
+        "recall": 1.0,
+        "f1": 0.9795,
+        "false_positive_rate": 0.0021,
+        "tp": 191,
+        "fp": 8,
+        "fn": 0,
+        "tn": 3803
+      },
+      "v2_per_service_forest_only": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_positive_rate": 0.001,
+        "tp": 0,
+        "fp": 4,
+        "fn": 191,
+        "tn": 3807
+      },
+      "per_attack_type": {
+        "FTP-BruteForce": {
+          "windows": 98,
+          "window_recall": 1.0,
+          "attack_flows": 193360,
+          "flow_recall": 1.0
+        },
+        "SSH-Bruteforce": {
+          "windows": 93,
+          "window_recall": 1.0,
+          "attack_flows": 187589,
+          "flow_recall": 1.0
+        }
+      },
+      "seconds": 5.6
+    },
+    "2018-02-15": {
+      "train_windows": 11083,
+      "test_windows": 4140,
+      "attack_windows": 62,
+      "v1_global_baseline": {
+        "precision": 0.25,
+        "recall": 0.0161,
+        "f1": 0.0303,
+        "false_positive_rate": 0.0007,
+        "tp": 1,
+        "fp": 3,
+        "fn": 61,
+        "tn": 4075
+      },
+      "v2_per_service": {
+        "precision": 0.5556,
+        "recall": 0.2419,
+        "f1": 0.3371,
+        "false_positive_rate": 0.0029,
+        "tp": 15,
+        "fp": 12,
+        "fn": 47,
+        "tn": 4066
+      },
+      "v2_per_service_forest_only": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_positive_rate": 0.0015,
+        "tp": 0,
+        "fp": 6,
+        "fn": 62,
+        "tn": 4072
+      },
+      "per_attack_type": {
+        "DoS attacks-GoldenEye": {
+          "windows": 19,
+          "window_recall": 0.7368,
+          "attack_flows": 41508,
+          "flow_recall": 0.9299
+        },
+        "DoS attacks-Slowloris": {
+          "windows": 43,
+          "window_recall": 0.0233,
+          "attack_flows": 10990,
+          "flow_recall": 0.0358
+        }
+      },
+      "seconds": 5.4
+    },
+    "2018-02-28": {
+      "train_windows": 11394,
+      "test_windows": 4800,
+      "attack_windows": 1033,
+      "v1_global_baseline": {
+        "precision": 0.6897,
+        "recall": 0.0194,
+        "f1": 0.0377,
+        "false_positive_rate": 0.0024,
+        "tp": 20,
+        "fp": 9,
+        "fn": 1013,
+        "tn": 3758
+      },
+      "v2_per_service": {
+        "precision": 0.2596,
+        "recall": 0.0784,
+        "f1": 0.1204,
+        "false_positive_rate": 0.0613,
+        "tp": 81,
+        "fp": 231,
+        "fn": 952,
+        "tn": 3536
+      },
+      "v2_per_service_forest_only": {
+        "precision": 0.2613,
+        "recall": 0.0281,
+        "f1": 0.0507,
+        "false_positive_rate": 0.0218,
+        "tp": 29,
+        "fp": 82,
+        "fn": 1004,
+        "tn": 3685
+      },
+      "per_attack_type": {
+        "Infilteration": {
+          "windows": 1033,
+          "window_recall": 0.0784,
+          "attack_flows": 68871,
+          "flow_recall": 0.1105
+        }
+      },
+      "seconds": 5.1
+    },
+    "2018-03-02": {
+      "train_windows": 11656,
+      "test_windows": 3893,
+      "attack_windows": 388,
+      "v1_global_baseline": {
+        "precision": 0.4286,
+        "recall": 0.0077,
+        "f1": 0.0152,
+        "false_positive_rate": 0.0011,
+        "tp": 3,
+        "fp": 4,
+        "fn": 385,
+        "tn": 3501
+      },
+      "v2_per_service": {
+        "precision": 0.9859,
+        "recall": 0.9021,
+        "f1": 0.9421,
+        "false_positive_rate": 0.0014,
+        "tp": 350,
+        "fp": 5,
+        "fn": 38,
+        "tn": 3500
+      },
+      "v2_per_service_forest_only": {
+        "precision": 0.75,
+        "recall": 0.0232,
+        "f1": 0.045,
+        "false_positive_rate": 0.0009,
+        "tp": 9,
+        "fp": 3,
+        "fn": 379,
+        "tn": 3502
+      },
+      "per_attack_type": {
+        "Bot": {
+          "windows": 388,
+          "window_recall": 0.9021,
+          "attack_flows": 286191,
+          "flow_recall": 0.9971
+        }
+      },
+      "seconds": 5.4
+    }
+  }
+}

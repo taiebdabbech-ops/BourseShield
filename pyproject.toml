@@ -26,6 +26,7 @@ dependencies = [
 [project.optional-dependencies]
 dashboard = ["streamlit>=1.30", "plotly>=5.18"]
 dev = ["pytest>=7.4", "pytest-cov>=4.1", "ruff>=0.4"]
+experiments = ["pyarrow>=14"]
 
 [project.scripts]
 bourseshield = "bourseshield.cli:main"

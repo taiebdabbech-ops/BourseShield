@@ -113,6 +113,28 @@ precision between 75 % and 83 %.
 > and that the model generalises from one session to another. They do not predict how it
 > will perform on a production network: retrain it on that network's real normal logs first.
 
+### Validation on real traffic (CSE-CIC-IDS2018)
+
+To check the method beyond simulation, the same detector was run on **real labelled
+traffic** from [CSE-CIC-IDS2018](experiments/cic_ids2018/README.md), the successor of
+CIC-IDS2017: 3.7 million flows over 4 days, evaluated leave-one-day-out and trained on
+benign traffic only. The flows carry no source IP, so the entity is the targeted
+service (destination port).
+
+| Attack (real traffic) | Recall, one global baseline | **Recall, one baseline per service** | False-positive rate |
+|-----------------------|-----------------------------|--------------------------------------|---------------------|
+| FTP + SSH brute force | 0 % | **100 %** (precision 96 %) | 0.21 % |
+| Botnet (Ares) | 1 % | **90 %** (precision 99 %) | 0.14 % |
+| DoS GoldenEye | 2 % (whole day) | 74 % | 0.29 % |
+| DoS Slowloris | | 2 % | |
+| Infiltration | 2 % | 8 % | 6.13 % |
+
+On real traffic, one global baseline fails: what is normal for DNS is an attack on SSH.
+Baselines per service (`PerEntityDetector`) fix this for volume-based attacks.
+Low-and-slow attacks (Slowloris) and the infiltration scenario are **not** detected
+well: they need connection-state features. The details and the reasons are in
+[`experiments/cic_ids2018`](experiments/cic_ids2018/README.md).
+
 ## 🚀 Getting started
 
 Requirements: Python ≥ 3.10.
@@ -192,13 +214,15 @@ BourseShield/
 │   ├── topology.py                # zones, VLANs, devices, servers
 │   ├── parser.py                  # Syslog → structured events
 │   ├── features.py                # events → (entity, window) features
-│   ├── model.py                   # Isolation Forest + baseline profile
+│   ├── model.py                   # Isolation Forest + baseline profile, per-entity variant
 │   ├── alerts.py                  # signatures, severity, MITRE ATT&CK
 │   ├── pipeline.py                # end-to-end detection and evaluation
 │   ├── simulator.py               # labelled synthetic Syslog generator
+│   ├── flows.py                   # adapter for CICFlowMeter datasets (real traffic)
 │   ├── cli.py                     # `bourseshield` command
 │   └── dashboard.py               # Streamlit SOC dashboard
 ├── data/                          # sample logs, ground truth, feature dataset
+├── experiments/cic_ids2018/       # validation on real traffic (CSE-CIC-IDS2018)
 ├── tests/                         # pytest suite (parser → CLI → dashboard)
 ├── docs/                          # architecture notes and screenshots
 ├── .github/workflows/ci.yml       # lint + tests on Python 3.10–3.13
@@ -208,8 +232,10 @@ BourseShield/
 
 ## 🧭 Limitations and roadmap
 
-- The detector is trained and evaluated on simulated traffic. Next step: collect a
-  baseline from the Packet Tracer SRV-SYSLOG server, or from real equipment, and retrain.
+- The Syslog pipeline is trained and evaluated on simulated traffic. The method was
+  validated on real flows (CSE-CIC-IDS2018), but not yet on real Cisco Syslog.
+- Low-and-slow attacks (Slowloris) escape per-minute volume features: connection-state
+  features are needed.
 - The windows are 1 minute long, so an attack slower than about 5 attempts per minute
   stays under the signature thresholds. Sliding windows over several time scales would
   close this gap.

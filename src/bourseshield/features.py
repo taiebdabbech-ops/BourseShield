@@ -125,6 +125,6 @@ def build_features(events: pd.DataFrame, window: str = "1min") -> pd.DataFrame:
     return feats[ordered]
 
 
-def feature_matrix(feats: pd.DataFrame) -> np.ndarray:
-    """Return the numeric matrix (in :data:`FEATURES` order) used by the model."""
-    return feats[FEATURES].astype(float).to_numpy()
+def feature_matrix(feats: pd.DataFrame, features: list[str] = FEATURES) -> np.ndarray:
+    """Return the numeric matrix, in ``features`` order, used by the model."""
+    return feats[features].astype(float).to_numpy()
