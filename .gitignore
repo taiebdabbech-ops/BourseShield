@@ -220,3 +220,4 @@ __marimo__/
 # BourseShield
 models/*.pkl
 reports/
+data/cic_ids2018/
