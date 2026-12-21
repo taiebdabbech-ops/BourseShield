@@ -85,55 +85,57 @@ The lab is in [`network/BOURSE_DE_TIBO.pkt`](network/BOURSE_DE_TIBO.pkt). See
 
 ## 📊 Results
 
-Packet Tracer only exports a few logs, so the training and test sets come from
-[`simulator.py`](src/bourseshield/simulator.py). It generates trading sessions on the
-same topology, with the same devices, ACL numbers and Cisco message formats, and labels
-every line. The model is trained on one normal 4-hour session and tested on a
-**different** 4-hour session with 15 injected incidents (3 of each attack type).
+### On real traffic (CSE-CIC-IDS2018)
 
-| Dataset | Value |
-|---------|-------|
-| Training logs (normal session) | 10,672 lines → 6,004 windows |
-| Test logs (attacked session) | 11,217 lines → 5,967 windows, 23 of them attacks |
+The detector was evaluated on **real, labelled traffic** from
+[CSE-CIC-IDS2018](experiments/cic_ids2018/README.md), the successor of CIC-IDS2017 by
+the Canadian Institute for Cybersecurity. The test covers 3.7 million flows over 4 days
+and 7 attack types, evaluated **leave-one-day-out**: for each day, the model is trained
+on the benign traffic of the other 3 days only. The flows carry no source IP, so the
+entity is the targeted service (destination port) × 1 minute.
 
-Window-level results (`bourseshield evaluate`, see [`reports`](#-command-line-usage)):
+**Overall, 4 days, 16,835 windows of which 1,674 contain an attack:**
 
-| Metric | Value |
-|--------|-------|
-| Precision | **85.2 %** |
-| Recall | **100 %** (23 / 23 attack windows) |
-| F1-score | **0.92** |
-| False-positive rate | **0.07 %** (4 / 5,944 normal windows, all LOW severity) |
-| Recall per attack type | 100 % for each of the 5 types, from the model alone |
+| Metric | One global baseline | **One baseline per service** |
+|--------|---------------------|------------------------------|
+| Precision | 54.5 % | **71.3 %** |
+| Recall (attack windows) | 1.4 % | **38.1 %** |
+| F1-score | 0.03 | **0.50** |
+| False-positive rate | 0.13 % | **1.69 %** |
+| Attack flows in a flagged window | — | **90.4 %** |
 
-Recall stayed at 100 % on three more simulated sessions (seeds 11, 23 and 99), with
-precision between 75 % and 83 %.
+**By attack:**
 
-> These figures come from synthetic traffic. They show that the pipeline works end to end
-> and that the model generalises from one session to another. They do not predict how it
-> will perform on a production network: retrain it on that network's real normal logs first.
+| Attack | Window recall | False-positive rate of the day | Verdict |
+|--------|---------------|--------------------------------|---------|
+| FTP + SSH brute force | 100 % | 0.21 % | ✅ detected |
+| Botnet (Ares) | 90 % | 0.14 % | ✅ detected |
+| DoS GoldenEye | 74 % | 0.29 % | 🟡 partly detected |
+| DoS Slowloris | 2 % | (same day) | ❌ missed: low and slow |
+| Infiltration | 8 % | 6.13 % | ❌ missed, noisy day |
 
-### Validation on real traffic (CSE-CIC-IDS2018)
+What this shows:
 
-To check the method beyond simulation, the same detector was run on **real labelled
-traffic** from [CSE-CIC-IDS2018](experiments/cic_ids2018/README.md), the successor of
-CIC-IDS2017: 3.7 million flows over 4 days, evaluated leave-one-day-out and trained on
-benign traffic only. The flows carry no source IP, so the entity is the targeted
-service (destination port).
+- **Volume-based attacks are caught**: brute force, botnet and HTTP DoS floods.
+- **Low-and-slow attacks are missed**: Slowloris keeps a few connections open and barely
+  changes per-minute volumes. Connection-state features would be needed.
+- **One global baseline does not work on real traffic**: 2,000 flows a minute is normal for
+  DNS and an attack on SSH. Baselines per service (`PerEntityDetector`) raise the F1-score
+  from 0.03 to 0.50.
+- The overall recall (38 %) is pulled down by the infiltration day, which holds 62 % of the
+  attack windows and whose labels are known to be noisy.
 
-| Attack (real traffic) | Recall, one global baseline | **Recall, one baseline per service** | False-positive rate |
-|-----------------------|-----------------------------|--------------------------------------|---------------------|
-| FTP + SSH brute force | 0 % | **100 %** (precision 96 %) | 0.21 % |
-| Botnet (Ares) | 1 % | **90 %** (precision 99 %) | 0.14 % |
-| DoS GoldenEye | 2 % (whole day) | 74 % | 0.29 % |
-| DoS Slowloris | | 2 % | |
-| Infiltration | 2 % | 8 % | 6.13 % |
+Details, method and limits: [`experiments/cic_ids2018`](experiments/cic_ids2018/README.md).
 
-On real traffic, one global baseline fails: what is normal for DNS is an attack on SSH.
-Baselines per service (`PerEntityDetector`) fix this for volume-based attacks.
-Low-and-slow attacks (Slowloris) and the infiltration scenario are **not** detected
-well: they need connection-state features. The details and the reasons are in
-[`experiments/cic_ids2018`](experiments/cic_ids2018/README.md).
+### Functional test on simulated Syslog
+
+Packet Tracer only exports a few logs, so the Cisco Syslog chain (parser → alerts →
+dashboard) is tested end to end on logs generated by
+[`simulator.py`](src/bourseshield/simulator.py) on the same topology: 15 injected
+incidents in a 4-hour session. Every incident raises an alert and 4 of 5,944 normal
+windows are false positives. Because the attacks are simulated, these figures only prove
+that the chain works. **They are not a measure of real-world performance**: the results
+on real traffic above are.
 
 ## 🚀 Getting started
 
